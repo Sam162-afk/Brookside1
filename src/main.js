@@ -1,0 +1,72 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { buildPavilion } from './scene/buildPavilion.js';
+import { buildBay } from './scene/buildBay.js';
+import { buildLounge } from './scene/buildLounge.js';
+import { setupGlobalLighting } from './scene/lighting.js';
+import { createViewTransition, VIEWS } from './scene/cameraRigs.js';
+import { BAY_COUNT } from './utils/constants.js';
+
+const canvas = document.getElementById('scene-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x030303);
+scene.fog = new THREE.Fog(0x030303, 40, 90);
+
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 200);
+camera.position.copy(VIEWS.overview.position);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(VIEWS.overview.target);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI / 2 - 0.02;
+controls.minPolarAngle = 0.2; // avoid gimbal-lock jitter when orbiting near straight-down
+controls.minDistance = 3;
+controls.maxDistance = 70;
+controls.update();
+
+setupGlobalLighting(scene);
+buildPavilion(scene);
+buildLounge(scene);
+for (let i = 0; i < BAY_COUNT; i++) {
+  buildBay(scene, i);
+}
+
+const { goToView, update: updateViewTransition } = createViewTransition(camera, controls);
+
+const buttons = document.querySelectorAll('#view-buttons button');
+buttons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    buttons.forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    goToView(btn.dataset.view);
+  });
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+let frameCount = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  updateViewTransition();
+  controls.update();
+  renderer.render(scene, camera);
+  frameCount++;
+  if (frameCount === 3) {
+    window.__sceneReady = true;
+  }
+}
+animate();

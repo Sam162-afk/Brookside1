@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Brookside Golf Simulator — 3D Facility Preview</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene-canvas"></canvas>
+      <div id="hud">
+        <div id="hud-title">Brookside Golf Simulator</div>
+        <div id="hud-subtitle">3-Bay Facility Preview · 47&#39; &times; 29&#39;</div>
+        <div id="view-buttons">
+          <button data-view="overview" class="active">Overview</button>
+          <button data-view="bay1">Bay 1</button>
+          <button data-view="bay2">Bay 2</button>
+          <button data-view="bay3">Bay 3</button>
+          <button data-view="lounge">Lounge</button>
+        </div>
+        <div id="hud-hint">Drag to orbit &middot; scroll to zoom &middot; right-drag to pan</div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
