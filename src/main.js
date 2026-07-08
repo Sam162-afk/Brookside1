@@ -11,6 +11,7 @@ import { initInfoPopup, showInfoPopup, hideInfoPopup } from './ui/infoPopup.js';
 import { initCostPanel, toggleCostPanel, highlightCostRow } from './ui/costPanel.js';
 import { getBundle, assertCatalogCoverage } from './data/hotspots.js';
 import { COST_ITEMS } from './data/costCatalog.js';
+import { setupPostProcessing } from './scene/postprocessing.js';
 
 // Shows any failure directly on the page instead of only in the devtools
 // console, since some viewers (locked-down/managed browsers) can't open
@@ -65,6 +66,8 @@ try {
     buildBay(scene, i);
   }
 
+  const { composer, setSize: setComposerSize } = setupPostProcessing({ renderer, scene, camera });
+
   const { goToView, update: updateViewTransition } = createViewTransition(camera, controls);
 
   const buttons = document.querySelectorAll('#view-buttons button');
@@ -98,6 +101,7 @@ try {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    setComposerSize(window.innerWidth, window.innerHeight);
   });
 
   let frameCount = 0;
@@ -105,7 +109,7 @@ try {
     requestAnimationFrame(animate);
     updateViewTransition();
     controls.update();
-    renderer.render(scene, camera);
+    composer.render();
     frameCount++;
     if (frameCount === 3) {
       window.__sceneReady = true;

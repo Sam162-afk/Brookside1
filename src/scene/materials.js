@@ -87,7 +87,7 @@ export function screenMaterial() {
     map: tex,
     emissive: 0xffffff,
     emissiveMap: tex,
-    emissiveIntensity: 1.4,
+    emissiveIntensity: 0.5,
     roughness: 0.6,
     metalness: 0,
     side: THREE.DoubleSide,

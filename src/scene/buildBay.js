@@ -31,7 +31,7 @@ import {
 } from './materials.js';
 import { addBaySpotlight } from './lighting.js';
 import { makeTextSprite } from './labels.js';
-import { buildFoamPanelWall } from './foamWall.js';
+import { buildFoamPanelWall, buildCornerPost } from './foamWall.js';
 import { buildScreenRigging } from './screenRigging.js';
 import { buildLaunchMonitor } from './launchMonitor.js';
 import { buildConstructionCutaway } from './constructionCutaway.js';
@@ -208,6 +208,13 @@ export function buildBay(scene, index) {
   });
   group.add(leftWall);
 
+  // Trim posts cap the wall's exposed front (lounge-facing) and back edges
+  // so the divider reads as a finished, enclosed partition rather than a
+  // flat sheet with a raw open end.
+  const backZ = LOUNGE_DEPTH + BAY_DEPTH;
+  group.add(buildCornerPost({ position: { x: x0, z: LOUNGE_DEPTH }, height: dividerHeight, hotspotId: 'bay-wall' }));
+  group.add(buildCornerPost({ position: { x: x0, z: backZ }, height: dividerHeight, hotspotId: 'bay-wall' }));
+
   if (index === 2) {
     const rightWall = buildFoamPanelWall({
       width: BAY_DEPTH,
@@ -217,6 +224,8 @@ export function buildBay(scene, index) {
       hotspotId: 'bay-wall',
     });
     group.add(rightWall);
+    group.add(buildCornerPost({ position: { x: x1, z: LOUNGE_DEPTH }, height: dividerHeight, hotspotId: 'bay-wall' }));
+    group.add(buildCornerPost({ position: { x: x1, z: backZ }, height: dividerHeight, hotspotId: 'bay-wall' }));
   }
 
   buildScreen(group, centerX);

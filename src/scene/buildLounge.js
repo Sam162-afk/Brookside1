@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   FACILITY_WIDTH,
   LOUNGE_DEPTH,
@@ -9,49 +10,42 @@ import {
 import { rubberFloorMaterial, chairMaterial, fixtureMaterial } from './materials.js';
 import { addLoungeFixtures } from './lighting.js';
 import { makeTextSprite } from './labels.js';
-import { buildFoamPanelWall } from './foamWall.js';
+import { buildFoamPanelWall, buildCornerPost } from './foamWall.js';
 
 function buildChairGeometry() {
-  const seat = new THREE.BoxGeometry(0.55, 0.06, 0.55);
-  const back = new THREE.BoxGeometry(0.55, 0.6, 0.06);
-  back.translate(0, 0.33, -0.245);
-  const legGeo = new THREE.BoxGeometry(0.05, 0.45, 0.05);
+  // A folding-chair silhouette: seat, angled backrest, and 4 legs, merged
+  // into one geometry so InstancedMesh can draw all 12 chairs in one call.
+  // (Previously merged by hand-concatenating position/normal arrays, which
+  // silently dropped each part's index buffer — BoxGeometry's 4-vertex-per-face
+  // layout then got reinterpreted as raw triangle triples, producing the
+  // garbled/spiky look. BufferGeometryUtils.mergeGeometries handles indices
+  // correctly.)
+  const seat = new THREE.BoxGeometry(0.52, 0.05, 0.52);
+  seat.translate(0, 0, 0);
+
+  const back = new THREE.BoxGeometry(0.52, 0.58, 0.05);
+  back.rotateX(THREE.MathUtils.degToRad(-8));
+  back.translate(0, 0.31, -0.24);
+
+  const legGeo = () => new THREE.BoxGeometry(0.045, 0.45, 0.045);
   const legOffsets = [
-    [0.23, -0.225, 0.23],
-    [-0.23, -0.225, 0.23],
-    [0.23, -0.225, -0.23],
-    [-0.23, -0.225, -0.23],
+    [0.22, -0.225, 0.22],
+    [-0.22, -0.225, 0.22],
+    [0.22, -0.225, -0.22],
+    [-0.22, -0.225, -0.22],
   ];
-
-  const geometries = [seat, back];
-  legOffsets.forEach(([x, y, z]) => {
-    const leg = legGeo.clone();
+  const legs = legOffsets.map(([x, y, z]) => {
+    const leg = legGeo();
     leg.translate(x, y, z);
-    geometries.push(leg);
+    return leg;
   });
 
-  // Simple manual merge: combine via a Group is easier than BufferGeometryUtils here,
-  // but InstancedMesh needs a single geometry, so we merge positions manually.
-  const merged = mergeGeometries(geometries);
+  // Cross-brace between the front legs, a real folding-chair detail
+  const brace = new THREE.BoxGeometry(0.4, 0.03, 0.03);
+  brace.translate(0, -0.05, 0.22);
+
+  const merged = mergeGeometries([seat, back, ...legs, brace], false);
   merged.translate(0, 0.45, 0);
-  return merged;
-}
-
-// Minimal manual attribute-concat merge (avoids pulling in BufferGeometryUtils just for this).
-function mergeGeometries(geometries) {
-  const positions = [];
-  const normals = [];
-  geometries.forEach((geo) => {
-    const posAttr = geo.attributes.position;
-    const normAttr = geo.attributes.normal;
-    for (let i = 0; i < posAttr.count; i++) {
-      positions.push(posAttr.getX(i), posAttr.getY(i), posAttr.getZ(i));
-      normals.push(normAttr.getX(i), normAttr.getY(i), normAttr.getZ(i));
-    }
-  });
-  const merged = new THREE.BufferGeometry();
-  merged.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  merged.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   return merged;
 }
 
@@ -107,7 +101,15 @@ function buildFrontWall(scene) {
         })
       );
     }
+
+    // Door jambs cap the exposed ends of each wall segment at the opening
+    scene.add(buildCornerPost({ position: { x: doorX0, z: LOUNGE_DEPTH }, height: CEILING_HEIGHT, hotspotId: 'bay-wall' }));
+    scene.add(buildCornerPost({ position: { x: doorX1, z: LOUNGE_DEPTH }, height: CEILING_HEIGHT, hotspotId: 'bay-wall' }));
   }
+
+  // Outer corners where the front wall meets the facility's exterior side walls
+  scene.add(buildCornerPost({ position: { x: 0, z: LOUNGE_DEPTH }, height: CEILING_HEIGHT, hotspotId: 'bay-wall' }));
+  scene.add(buildCornerPost({ position: { x: FACILITY_WIDTH, z: LOUNGE_DEPTH }, height: CEILING_HEIGHT, hotspotId: 'bay-wall' }));
 }
 
 export function buildLounge(scene) {
