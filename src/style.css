@@ -20,6 +20,40 @@ body,
   height: 100%;
 }
 
+#fatal-error {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 40px;
+  background: #0a0a0a;
+  color: #f2f2f2;
+  text-align: center;
+}
+
+.fatal-error-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #ff6b5c;
+}
+
+.fatal-error-message {
+  max-width: 700px;
+  font-size: 13px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  padding: 16px;
+  text-align: left;
+}
+
 #hud {
   position: fixed;
   top: 0;
