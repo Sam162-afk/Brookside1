@@ -6,6 +6,13 @@ import { buildLounge } from './scene/buildLounge.js';
 import { setupGlobalLighting } from './scene/lighting.js';
 import { createViewTransition, VIEWS } from './scene/cameraRigs.js';
 import { BAY_COUNT } from './utils/constants.js';
+import { initHotspotInteraction } from './interaction/hotspots.js';
+import { initInfoPopup, showInfoPopup, hideInfoPopup } from './ui/infoPopup.js';
+import { initCostPanel, toggleCostPanel, highlightCostRow } from './ui/costPanel.js';
+import { getBundle, assertCatalogCoverage } from './data/hotspots.js';
+import { COST_ITEMS } from './data/costCatalog.js';
+
+assertCatalogCoverage(COST_ITEMS);
 
 const canvas = document.getElementById('scene-canvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -50,6 +57,24 @@ buttons.forEach((btn) => {
     btn.classList.add('active');
     goToView(btn.dataset.view);
   });
+});
+
+initInfoPopup();
+initCostPanel();
+document.getElementById('cost-toggle').addEventListener('click', toggleCostPanel);
+
+initHotspotInteraction({
+  scene,
+  camera,
+  renderer,
+  onSelect: (hotspotId) => {
+    if (!hotspotId) {
+      hideInfoPopup();
+      return;
+    }
+    showInfoPopup(hotspotId);
+    highlightCostRow(hotspotId, getBundle(hotspotId)?.itemIds);
+  },
 });
 
 window.addEventListener('resize', () => {

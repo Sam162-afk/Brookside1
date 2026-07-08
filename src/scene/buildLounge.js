@@ -6,9 +6,10 @@ import {
   BAY_COUNT,
   CEILING_HEIGHT,
 } from '../utils/constants.js';
-import { rubberFloorMaterial, chairMaterial, fixtureMaterial, pyramidWallMaterial } from './materials.js';
+import { rubberFloorMaterial, chairMaterial, fixtureMaterial } from './materials.js';
 import { addLoungeFixtures } from './lighting.js';
 import { makeTextSprite } from './labels.js';
+import { buildFoamPanelWall } from './foamWall.js';
 
 function buildChairGeometry() {
   const seat = new THREE.BoxGeometry(0.55, 0.06, 0.55);
@@ -75,9 +76,7 @@ function chairClusterOffsets() {
 }
 
 function buildFrontWall(scene) {
-  const wallMat = pyramidWallMaterial();
   const doorWidth = 4;
-  const segments = [];
 
   for (let i = 0; i < BAY_COUNT; i++) {
     const bayX0 = i * BAY_WIDTH;
@@ -88,22 +87,27 @@ function buildFrontWall(scene) {
 
     const leftSegWidth = doorX0 - bayX0;
     if (leftSegWidth > 0.05) {
-      const seg = new THREE.Mesh(new THREE.PlaneGeometry(leftSegWidth, CEILING_HEIGHT), wallMat);
-      seg.position.set(bayX0 + leftSegWidth / 2, CEILING_HEIGHT / 2, LOUNGE_DEPTH);
-      segments.push(seg);
+      scene.add(
+        buildFoamPanelWall({
+          width: leftSegWidth,
+          height: CEILING_HEIGHT,
+          position: new THREE.Vector3(bayX0 + leftSegWidth / 2, CEILING_HEIGHT / 2, LOUNGE_DEPTH),
+          hotspotId: 'bay-wall',
+        })
+      );
     }
     const rightSegWidth = bayX1 - doorX1;
     if (rightSegWidth > 0.05) {
-      const seg = new THREE.Mesh(new THREE.PlaneGeometry(rightSegWidth, CEILING_HEIGHT), wallMat);
-      seg.position.set(bayX1 - rightSegWidth / 2, CEILING_HEIGHT / 2, LOUNGE_DEPTH);
-      segments.push(seg);
+      scene.add(
+        buildFoamPanelWall({
+          width: rightSegWidth,
+          height: CEILING_HEIGHT,
+          position: new THREE.Vector3(bayX1 - rightSegWidth / 2, CEILING_HEIGHT / 2, LOUNGE_DEPTH),
+          hotspotId: 'bay-wall',
+        })
+      );
     }
   }
-
-  segments.forEach((seg) => {
-    seg.receiveShadow = true;
-    scene.add(seg);
-  });
 }
 
 export function buildLounge(scene) {
@@ -111,6 +115,7 @@ export function buildLounge(scene) {
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(FACILITY_WIDTH / 2, 0, LOUNGE_DEPTH / 2);
   floor.receiveShadow = true;
+  floor.userData.hotspotId = 'lounge-floor';
   scene.add(floor);
 
   buildFrontWall(scene);
@@ -129,6 +134,7 @@ export function buildLounge(scene) {
     instanced.setMatrixAt(i, dummy.matrix);
   });
   instanced.instanceMatrix.needsUpdate = true;
+  instanced.userData.hotspotId = 'chairs';
   scene.add(instanced);
 
   // Track lighting fixtures
@@ -142,6 +148,7 @@ export function buildLounge(scene) {
 
     const fixture = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 0.15), fixtureMat);
     fixture.position.set(pos.x, pos.y, pos.z);
+    fixture.userData.hotspotId = 'track-lighting';
     scene.add(fixture);
   }
   addLoungeFixtures(scene, fixturePositions);

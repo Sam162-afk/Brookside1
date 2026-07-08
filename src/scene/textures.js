@@ -54,6 +54,41 @@ export function generatePyramidNormalMap(cellsPerTile = 8, size = 256) {
   return tex;
 }
 
+// Cached singleton: the pyramid normal map is identical every time it's
+// generated, so share one texture across every foam tile/wall instead of
+// re-rendering the canvas per material call.
+let _pyramidNormalMap = null;
+export function getPyramidNormalMap() {
+  if (!_pyramidNormalMap) {
+    _pyramidNormalMap = generatePyramidNormalMap(6, 128);
+  }
+  return _pyramidNormalMap;
+}
+
+export function generateOSBTexture(size = 256) {
+  const canvas = makeCanvas(size);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#c9a877';
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 900; i++) {
+    const x = Math.random() * size;
+    const y = Math.random() * size;
+    const w = 4 + Math.random() * 14;
+    const h = 2 + Math.random() * 5;
+    const shade = Math.random() * 60 - 30;
+    const c = Math.max(0, Math.min(255, 170 + shade));
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.random() * Math.PI);
+    ctx.fillStyle = `rgba(${c},${c * 0.8},${c * 0.5},0.5)`;
+    ctx.fillRect(-w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
 export function generateTurfTexture(size = 256) {
   const canvas = makeCanvas(size);
   const ctx = canvas.getContext('2d');

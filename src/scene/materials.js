@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import {
   generatePyramidNormalMap,
+  getPyramidNormalMap,
+  generateOSBTexture,
   generateTurfTexture,
   generateRubberFloorTexture,
   generateScreenImageTexture,
@@ -16,6 +18,46 @@ export function pyramidWallMaterial() {
     normalMap,
     normalScale: new THREE.Vector2(0.7, 0.7),
   });
+}
+
+// One acoustic foam tile (~2x2ft real panel). Shares the cached normal map
+// singleton across every instance since InstancedMesh requires one material
+// for all instances anyway, and it's the same pattern either way.
+export function foamTileMaterial() {
+  const normalMap = getPyramidNormalMap();
+  return new THREE.MeshStandardMaterial({
+    color: 0x0a0a0a,
+    roughness: 0.9,
+    metalness: 0,
+    normalMap,
+    normalScale: new THREE.Vector2(0.8, 0.8),
+  });
+}
+
+export function osbMaterial() {
+  const map = generateOSBTexture(256);
+  map.repeat.set(2, 2);
+  return new THREE.MeshStandardMaterial({ map, roughness: 0.85, metalness: 0 });
+}
+
+export function studMaterial() {
+  return new THREE.MeshStandardMaterial({ color: 0xc9a86a, roughness: 0.8, metalness: 0 });
+}
+
+export function bungeeCordMaterial() {
+  return new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.4, metalness: 0.1 });
+}
+
+export function bumperSegmentMaterial() {
+  return new THREE.MeshStandardMaterial({ color: 0x0c0c0c, roughness: 0.95, metalness: 0 });
+}
+
+export function launchMonitorMaterial() {
+  return new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.35, metalness: 0.4 });
+}
+
+export function launchMonitorAccentMaterial() {
+  return new THREE.MeshStandardMaterial({ color: 0xff5a3c, emissive: 0xff5a3c, emissiveIntensity: 0.6, roughness: 0.4 });
 }
 
 export function turfMaterial() {
